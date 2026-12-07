@@ -4,7 +4,11 @@ import { VERSION, StampError, captureStamp, readStamp, checkStamp } from '../src
 
 const help = `Worktree Stamp ${VERSION}\n\nUsage:\n  worktree-stamp capture [--repo PATH]\n  worktree-stamp check STAMP.json [--repo PATH] [--json]\n\nSave captured stdout outside the repository. Only Git metadata reads are run;\nno checks, tests or agents are executed. Includes HEAD, index and tracked/\nnonignored regular-file bytes. Ignored files, external state and test results\nare not covered. Links, conflicts and submodules are unsupported. Two matching\nreads are an observation, not an atomic snapshot.\nExit codes: 0 fresh/captured; 1 stale; 2 invalid/unsupported/indeterminate.\n`;
 let json = false;
-const printJSON = value => JSON.stringify(value, null, 2).replace(/[\u007f-\u009f]/g, character => '\\u' + character.charCodeAt(0).toString(16).padStart(4, '0')) + '\n';
+// JSON.stringify already escapes C0 controls. Also escape C1 controls and the
+// bidirectional and invisible format characters, so a path such as
+// "safe\u202egnp.exe" cannot display as "safeexe.png" in a terminal or review.
+// The escapes are ordinary JSON and parse back to the same string.
+const printJSON = value => JSON.stringify(value, null, 2).replace(/[\u007f-\u009f\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, character => '\\u' + character.charCodeAt(0).toString(16).padStart(4, '0')) + '\n';
 try {
   const { values, positionals } = parseArgs({ allowPositionals: true, strict: true, options: { repo: { type: 'string' }, json: { type: 'boolean' }, help: { type: 'boolean' }, version: { type: 'boolean' } } });
   json = Boolean(values.json);
