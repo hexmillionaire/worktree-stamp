@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add a Dependabot configuration so the pinned GitHub Actions receive update PRs.
+
 ## 0.1.1 — 2026-12-09
 
 - On a Node.js older than 24.8.0 the CLI now stops with a short message naming the required and the running version and how to update, instead of a syntax or import error. The entry file `bin/worktree-stamp.mjs` is a small guard that loads `bin/worktree-stamp-cli.mjs` after the check.
