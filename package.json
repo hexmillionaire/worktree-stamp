@@ -1,6 +1,6 @@
 {
   "name": "@hexmillionaire/worktree-stamp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Read-only Git content freshness stamps, including dirty worktree, index and nonignored untracked bytes.",
   "type": "module",
   "bin": { "worktree-stamp": "bin/worktree-stamp.mjs" },

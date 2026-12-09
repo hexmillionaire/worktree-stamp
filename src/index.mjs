@@ -5,7 +5,7 @@ import { lstat, open, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.1.1';
 export const LIMITS = Object.freeze({ files: 10000, fileBytes: 16 * 1024 * 1024, totalBytes: 128 * 1024 * 1024, artifactBytes: 8 * 1024 * 1024, gitBytes: 4 * 1024 * 1024, pathBytes: 4096 });
 const execute = promisify(execFile);
 const digest = value => createHash('sha256').update(value).digest('hex');
