@@ -219,7 +219,7 @@ test('CLI uses explicit status codes and strips hostile Git redirection', async 
   await writeFile(path.join(root, 'src/app.txt'), 'CLI later edit\n');
   const stale = run(['check', artifact, '--repo', root, '--json']); assert.equal(stale.status, 1, stale.stderr); assert.equal(JSON.parse(stale.stdout).status, 'stale');
   const invalid = run(['check', path.join(parent, 'missing-private-name'), '--repo', root, '--json']); assert.equal(invalid.status, 2); assert.equal(JSON.parse(invalid.stdout).status, 'indeterminate'); assert.equal(invalid.stdout.includes('missing-private-name'), false);
-  assert.equal(run(['--version']).stdout.trim(), '0.1.0'); assert.match(run(['--help']).stdout, /Tests|tests/);
+  assert.equal(run(['--version']).stdout.trim(), '0.1.1'); assert.match(run(['--help']).stdout, /Tests|tests/);
   await assert.rejects(access(path.join(parent, 'must-not-create-index')), { code: 'ENOENT' });
 });
 
