@@ -223,6 +223,48 @@ test('CLI uses explicit status codes and strips hostile Git redirection', async 
   await assert.rejects(access(path.join(parent, 'must-not-create-index')), { code: 'ENOENT' });
 });
 
+test('CLI escapes bidirectional and invisible format characters in paths', async t => {
+  const { root, parent } = await fixture(t);
+  const spoofed = 'safe\u202egnp.exe';
+  await writeFile(path.join(root, spoofed), 'fictional');
+  await writeFile(path.join(root, 'zero\u200bwidth.txt'), 'fictional');
+  const bin = fileURLToPath(new URL('../bin/worktree-stamp.mjs', import.meta.url));
+  const run = args => spawnSync(process.execPath, [bin, ...args], { encoding: 'utf8', windowsHide: true, timeout: 30000 });
+  const capture = run(['capture', '--repo', root]);
+  assert.equal(capture.status, 0, capture.stderr);
+  assert.equal(/[\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/.test(capture.stdout), false);
+  assert.ok(capture.stdout.includes('safe\\u202egnp.exe') && capture.stdout.includes('zero\\u200bwidth.txt'));
+  // The escaped artifact still names the same paths and stays fresh.
+  assert.ok(JSON.parse(capture.stdout).state.files.some(entry => entry.path === spoofed));
+  const artifact = path.join(parent, 'bidi-stamp.json'); await writeFile(artifact, capture.stdout);
+  assert.equal(run(['check', artifact, '--repo', root]).status, 0);
+  await writeFile(path.join(root, spoofed), 'later fictional edit');
+  const stale = run(['check', artifact, '--repo', root, '--json']);
+  assert.equal(stale.status, 1, stale.stderr);
+  assert.equal(stale.stdout.includes('\u202e'), false);
+  assert.deepEqual(JSON.parse(stale.stdout).changedPaths, [spoofed]);
+});
+
+test('repository-local Git configuration cannot make a capture or check run a program', { skip: process.platform === 'win32' }, async t => {
+  const { root, parent } = await fixture(t);
+  const marker = path.join(parent, 'program-ran');
+  const program = path.join(parent, 'program.sh');
+  await writeFile(program, '#!/bin/sh\necho ran >> "' + marker + '"\nexit 0\n'); await chmod(program, 0o755);
+  const hooks = path.join(parent, 'planted-hooks'); await mkdir(hooks);
+  for (const hook of ['post-index-change', 'reference-transaction', 'post-checkout']) { await writeFile(path.join(hooks, hook), '#!/bin/sh\necho ran >> "' + marker + '"\nexit 0\n'); await chmod(path.join(hooks, hook), 0o755); }
+  await writeFile(path.join(root, '.gitattributes'), '*.txt filter=planted diff=planted\n');
+  git(root, ['add', '--all']); git(root, ['commit', '-qm', 'Fictional attributes']);
+  for (const [key, value] of [['core.fsmonitor', program], ['core.hooksPath', hooks], ['core.pager', program], ['diff.external', program], ['filter.planted.clean', program], ['filter.planted.smudge', program], ['diff.planted.textconv', program], ['core.sshCommand', program]]) git(root, ['config', key, value]);
+  await writeFile(path.join(root, 'src/app.txt'), 'dirty fictional edit\n');
+  await writeFile(path.join(root, 'new.txt'), 'untracked fictional file\n');
+  const stamp = await captureStamp(root);
+  assert.equal((await checkStamp(root, stamp)).status, 'fresh');
+  await assert.rejects(access(marker), { code: 'ENOENT' });
+  // Control: the planted configuration is live, so an ordinary Git command runs it.
+  spawnSync('git', ['-C', root, 'status', '--porcelain'], { encoding: 'utf8', timeout: 15000 });
+  await access(marker);
+});
+
 test('a real Git warning with exit zero cannot be reported fresh', async t => {
   const { root } = await fixture(t);
   const head = git(root, ['rev-parse', 'HEAD']).trim();

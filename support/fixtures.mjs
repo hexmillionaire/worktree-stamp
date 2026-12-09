@@ -7,7 +7,9 @@ import { execFileSync } from 'node:child_process';
 export function git(root, args, options = {}) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key)));
   Object.assign(env, { GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: path.join(root, '../empty.gitconfig'), GIT_TERMINAL_PROMPT: '0', GIT_AUTHOR_NAME: 'Fictional Stamp Test', GIT_AUTHOR_EMAIL: 'test@example.invalid', GIT_COMMITTER_NAME: 'Fictional Stamp Test', GIT_COMMITTER_EMAIL: 'test@example.invalid', GIT_AUTHOR_DATE: '2020-01-01T00:00:00Z', GIT_COMMITTER_DATE: '2020-01-01T00:00:00Z' });
-  return execFileSync('git', ['-c', 'core.autocrlf=false', '-c', 'core.hooksPath=' + path.join(root, '../empty-hooks'), '-c', 'commit.gpgSign=false', '-C', root, ...args], { encoding: 'utf8', windowsHide: true, timeout: 15000, env, ...options });
+  // Fixture commits must not start detached auto-maintenance: its short-lived
+  // objects/maintenance.lock races tests that compare .git listings.
+  return execFileSync('git', ['-c', 'core.autocrlf=false', '-c', 'core.hooksPath=' + path.join(root, '../empty-hooks'), '-c', 'commit.gpgSign=false', '-c', 'gc.auto=0', '-c', 'maintenance.auto=false', '-C', root, ...args], { encoding: 'utf8', windowsHide: true, timeout: 15000, env, ...options });
 }
 export async function createRepository(parent) {
   const root = path.join(parent, 'repo');
